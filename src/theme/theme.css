@@ -1,0 +1,76 @@
+/* 视觉 token：覆盖 Element Plus 2.14 的 CSS 变量。业务代码只用变量，不写颜色值。数值按 examples/ref-prototype/。 */
+:root {
+  --el-color-primary: #E01128;
+  --el-color-primary-light-3: #E95869;
+  --el-color-primary-light-5: #F08894;
+  --el-color-primary-light-7: #F6B8BF;
+  --el-color-primary-light-8: #F9CFD4;
+  --el-color-primary-light-9: #FCE7EA;
+  --el-color-primary-dark-2: #B30E20;
+
+  --el-color-success: #176B45;
+  --el-color-success-light-3: #5D977D;
+  --el-color-success-light-5: #8BB5A2;
+  --el-color-success-light-7: #B9D3C7;
+  --el-color-success-light-8: #D1E1DA;
+  --el-color-success-light-9: #E8F0EC;
+  --el-color-success-dark-2: #125637;
+
+  --el-color-warning: #854A00;
+  --el-color-warning-light-3: #AA804C;
+  --el-color-warning-light-5: #C2A480;
+  --el-color-warning-light-7: #DAC9B2;
+  --el-color-warning-light-8: #E7DBCC;
+  --el-color-warning-light-9: #F3EDE6;
+  --el-color-warning-dark-2: #6A3B00;
+
+  --el-color-danger: #B42318;
+  --el-color-danger-light-3: #CA655D;
+  --el-color-danger-light-5: #DA918C;
+  --el-color-danger-light-7: #E8BDBA;
+  --el-color-danger-light-8: #F0D3D1;
+  --el-color-danger-light-9: #F8E9E8;
+  --el-color-danger-dark-2: #901C13;
+
+  --el-color-error: #B42318;
+  --el-color-error-light-3: #CA655D;
+  --el-color-error-light-5: #DA918C;
+  --el-color-error-light-7: #E8BDBA;
+  --el-color-error-light-8: #F0D3D1;
+  --el-color-error-light-9: #F8E9E8;
+  --el-color-error-dark-2: #901C13;
+
+  --el-color-info: #55555C;
+  --el-color-info-light-3: #88888D;
+  --el-color-info-light-5: #AAAAAD;
+  --el-color-info-light-7: #CCCCCE;
+  --el-color-info-light-8: #DDDDDE;
+  --el-color-info-light-9: #EEEEEF;
+  --el-color-info-dark-2: #44444A;
+
+  --el-text-color-primary: #25252B;
+  --el-text-color-regular: #35353B;
+  --el-text-color-secondary: #7E7D84;
+  --el-text-color-placeholder: #BAB8C0;
+  --el-text-color-disabled: #ABA9B1;
+  --el-border-color: #D5D3DA;
+  --el-border-color-hover: #B4B2BC;
+  --el-border-color-light: #EAE7EE;
+  --el-border-color-lighter: #EAE7EE;
+  --el-disabled-bg-color: #F5F3F6;
+  --el-disabled-border-color: #DFDDE3;
+  /* 只读框的字：参照图 19 取像素，“自由”约 #838184、日期约 #9C9A9D，和“+操作信息”（#7E7D84）同一档 */
+  --el-disabled-text-color: #7E7D84;
+  --el-bg-color-page: #E1E1EC;
+  --el-border-radius-base: 3px;
+  --el-component-size: 26px;
+  --el-font-size-base: 12px;
+  --el-font-size-small: 12px;
+  /* 统信、麒麟等国产系统没有前两种，回退到思源黑体（系统里多叫 Noto Sans CJK SC）和文泉驿 */
+  --el-font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans CN", "WenQuanYi Micro Hei", system-ui, sans-serif;
+  /* 按钮、复选框、页签按原型 500（用户 2026-11-26 定：跟参照） */
+  --el-font-weight-primary: 500;
+  --el-overlay-color-lighter: rgba(0, 0, 0, .3);
+
+  --app-shadow-float: 0 4px 16px rgba(30, 30, 60, .18);
+}

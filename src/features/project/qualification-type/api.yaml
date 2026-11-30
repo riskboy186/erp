@@ -1,0 +1,143 @@
+tags:
+  - name: project-qualification-type
+paths:
+  /project-qualification-types:
+    get:
+      tags: [project-qualification-type]
+      operationId: listQualificationTypes
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string }
+        - name: name
+          in: query
+          schema: { type: string }
+        - name: includeDisabled
+          in: query
+          schema: { type: boolean, default: false }
+        - name: page
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: size
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200':
+          description: 符合条件的资质类型
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualificationTypeList' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-qualification-types/{id}:
+    get:
+      tags: [project-qualification-type]
+      operationId: getQualificationType
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 资质类型详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualificationType' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-qualification-types/save:
+    post:
+      tags: [project-qualification-type]
+      operationId: saveQualificationType
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QualificationTypeSave' }
+      responses:
+        '200':
+          description: 已保存的资质类型
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualificationType' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-qualification-types/batch-delete:
+    post:
+      tags: [project-qualification-type]
+      operationId: deleteQualificationTypes
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QualificationTypeDelete' }
+      responses:
+        '200':
+          description: 逐条返回删除结果
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RowResult' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  schemas:
+    QualificationTypeValues:
+      type: object
+      required: [code, name, category, issuer, validity, scope, verification, enabled]
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9_-]{1,20}$' }
+        name: { type: string, minLength: 1, maxLength: 40 }
+        category: { type: string, enum: [工程技术, 安全管理, 质量管理, 项目管理] }
+        issuer: { type: string, minLength: 1, maxLength: 60 }
+        validity: { type: string, maxLength: 20 }
+        scope: { type: string, maxLength: 200 }
+        verification: { type: string, maxLength: 200 }
+        enabled: { type: boolean }
+    QualificationTypeRow:
+      allOf:
+        - $ref: '#/components/schemas/RowVersion'
+        - type: object
+          required: [code, name, category, issuer, validity, enabled, allowedActions]
+          properties:
+            code: { type: string }
+            name: { type: string }
+            category: { type: string }
+            issuer: { type: string }
+            validity: { type: string }
+            enabled: { type: boolean }
+            allowedActions:
+              type: array
+              items: { $ref: '#/components/schemas/AllowedAction' }
+    QualificationType:
+      allOf:
+        - $ref: '#/components/schemas/RowVersion'
+        - $ref: '#/components/schemas/QualificationTypeValues'
+        - type: object
+          required: [updatedBy, updatedAt]
+          properties:
+            updatedBy: { type: string }
+            updatedAt: { type: string }
+    QualificationTypeList:
+      type: object
+      required: [list, total]
+      properties:
+        list:
+          type: array
+          items: { $ref: '#/components/schemas/QualificationTypeRow' }
+        total: { type: integer }
+    QualificationTypeSave:
+      type: object
+      required: [version, values]
+      properties:
+        id: { type: string, description: 新增时不传 }
+        version: { type: integer, description: 新增时为 0 }
+        values: { $ref: '#/components/schemas/QualificationTypeValues' }
+    QualificationTypeDelete:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RowVersion' }

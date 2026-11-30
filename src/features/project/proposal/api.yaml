@@ -1,0 +1,216 @@
+# 项目立项申请的模拟契约，和 openapi/base.yaml 合成一份（openapi/contract.ts）。
+# 公共结构（AllowedAction、RowVersion、RowResult、Id、IdempotencyKey、Error）在 base.yaml，这里直接引用。
+# 项目组织的候选用公共的 /orgs/tree（type=project），申请部门用公共的 /depts/tree。
+tags:
+  - name: projectProposal
+paths:
+  /project-proposals:
+    get:
+      tags: [projectProposal]
+      operationId: listProjectProposals
+      description: 按申请单号从大到小排；counts 按当前筛选条件、不管 status
+      parameters:
+        - { name: orgId, in: query, required: true, schema: { type: string } }
+        - { name: dateFrom, in: query, schema: { type: string } }
+        - { name: dateTo, in: query, schema: { type: string } }
+        - { name: no, in: query, description: 包含就算, schema: { type: string } }
+        - { name: projectName, in: query, description: 包含就算, schema: { type: string } }
+        - { name: deptId, in: query, schema: { type: string } }
+        - { name: status, in: query, description: 不传是全部, schema: { type: string } }
+        - { name: page, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: size, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: 一页立项申请单
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectProposalPage' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [projectProposal]
+      operationId: createProjectProposal
+      description: |
+        制单人、最后修改人是当前用户；submit 为 true 时保存并提交进入审批（doing），否则为自由（draft）。
+        422 的 fieldErrors：表头字段不带 rowId；预算明细的带 rowId（提交时的行 id，新增行是临时号）。
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectProposalCreate' }
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectProposal' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-proposals/{id}:
+    get:
+      tags: [projectProposal]
+      operationId: getProjectProposal
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: 一张立项申请单，带预算明细
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectProposal' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [projectProposal]
+      operationId: updateProjectProposal
+      description: |
+        带版本号；别人先改过时 409，latest 是最新的一张立项申请单（ProjectProposal）。
+        只有自由态（draft）能改；项目组织保存后不能改。422 同新增。
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectProposalUpdate' }
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectProposal' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-proposals/batch-delete:
+    post:
+      tags: [projectProposal]
+      operationId: deleteProjectProposals
+      description: 逐张删除，互不影响；结果逐张返回。只有自由态（draft）能删
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectProposalDelete' }
+      responses:
+        '200':
+          description: 逐张结果
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RowResult' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  schemas:
+    ProjectProposalLine:
+      type: object
+      required: [id, lineNo, costType, content, amount]
+      properties:
+        id: { type: string, description: 现有行是行 id；新增行是临时号，报错时指到行 }
+        lineNo: { type: string, description: 行号 10、20、30 }
+        costType: { type: string, description: 费用类型：EQUIP 设备购置、CONST 建筑安装、SOFT 软件研发、OTHER 其他费用 }
+        content: { type: string, description: 预算内容，最长 100 }
+        amount: { type: string, description: 预算金额，两位小数，大于 0 }
+        remark: { type: string, nullable: true }
+    ProjectProposalValues:
+      type: object
+      required: [orgId, applyDate, projectName, projectType, deptId, applicant, lines]
+      properties:
+        orgId: { type: string, description: 项目组织；停用的不能选 }
+        applyDate: { type: string, description: 申请日期 YYYY-MM-DD }
+        projectName: { type: string, description: 拟建项目名称，同一项目组织内不重复，最长 60 }
+        projectType: { type: string, description: 项目类型：INVEST 投资类、BUILD 工程类、IT 信息化类 }
+        deptId: { type: string, description: 申请部门 }
+        applicant: { type: string, description: 申请人，最长 20 }
+        remark: { type: string, nullable: true, description: 立项说明，最长 200 }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectProposalLine' }
+    ProjectProposalCreate:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectProposalValues' }
+        - type: object
+          properties:
+            submit: { type: boolean, description: 是否保存并提交进入审批 }
+    ProjectProposalUpdate:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectProposalValues' }
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer }
+            submit: { type: boolean, description: 是否保存并提交进入审批 }
+    ProjectProposalRow:
+      type: object
+      description: 列表的一行
+      required: [id, no, orgName, applyDate, projectName, projectType, deptName, deptLeader, applicant, totalAmount, status, version, createdBy, createdAt, updatedBy, updatedAt, allowedActions]
+      properties:
+        id: { type: string }
+        no: { type: string, description: 申请单号 }
+        orgName: { type: string }
+        applyDate: { type: string }
+        projectName: { type: string }
+        projectType: { type: string }
+        deptName: { type: string }
+        deptLeader: { type: string }
+        applicant: { type: string }
+        totalAmount: { type: string, description: 申请总金额，两位小数 }
+        status: { type: string, description: 单据状态：draft 自由、doing 审批中、done 审批通过 }
+        remark: { type: string, nullable: true }
+        approver: { type: string, nullable: true }
+        approvedAt: { type: string, nullable: true }
+        version: { type: integer }
+        createdBy: { type: string }
+        createdAt: { type: string }
+        updatedBy: { type: string }
+        updatedAt: { type: string }
+        allowedActions:
+          type: array
+          items: { $ref: '#/components/schemas/AllowedAction' }
+    ProjectProposalCounts:
+      type: object
+      required: [draft, doing, done]
+      properties:
+        draft: { type: integer }
+        doing: { type: integer }
+        done: { type: integer }
+    ProjectProposalPage:
+      type: object
+      required: [list, total, counts]
+      properties:
+        list:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectProposalRow' }
+        total: { type: integer }
+        counts: { $ref: '#/components/schemas/ProjectProposalCounts' }
+    ProjectProposal:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectProposalValues' }
+        - type: object
+          required: [id, no, orgName, deptName, deptLeader, totalAmount, status, version, createdBy, createdAt, updatedBy, updatedAt, allowedActions]
+          properties:
+            id: { type: string }
+            no: { type: string }
+            orgName: { type: string }
+            deptName: { type: string }
+            deptLeader: { type: string }
+            totalAmount: { type: string }
+            status: { type: string }
+            approver: { type: string, nullable: true }
+            approvedAt: { type: string, nullable: true }
+            version: { type: integer }
+            createdBy: { type: string }
+            createdAt: { type: string }
+            updatedBy: { type: string }
+            updatedAt: { type: string }
+            allowedActions:
+              type: array
+              items: { $ref: '#/components/schemas/AllowedAction' }
+    ProjectProposalDelete:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RowVersion' }

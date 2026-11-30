@@ -1,0 +1,315 @@
+# 本文件放登录、首页、组织、部门、员工和公共结构；各业务的接口写在自己目录的 api.yaml，由 openapi/contract.ts 合成一份。
+# 后端给出正式 OpenAPI 后，orval.config.ts 的 input 换成那份文件，删掉本文件、contract.ts 和各目录的 api.yaml，再执行 pnpm gen:api。
+openapi: 3.0.3
+info:
+  title: ERP 模拟契约（阶段 1）
+  version: 0.1.0
+  description: |
+    【模拟】后端还没有提供 OpenAPI，这份契约是前端为了跑通基座手写的。
+    后端给出正式 OpenAPI 后换成那份，见 orval.config.ts。
+    其中 allowedActions、version、字段级错误、409 返回最新值，都是方案第 5 节要求但后端尚未确认的能力。
+servers:
+  - url: /api
+tags:
+  - name: auth
+  - name: home
+  - name: org
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginBody' }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      responses:
+        '200':
+          description: 当前用户
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      responses:
+        '204':
+          description: 已退出
+        default: { $ref: '#/components/responses/Error' }
+  /home/summary:
+    get:
+      tags: [home]
+      operationId: getHomeSummary
+      responses:
+        '200':
+          description: 首页的待办计数和本角色的任务
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeSummary' }
+        default: { $ref: '#/components/responses/Error' }
+  /orgs/tree:
+    get:
+      tags: [org]
+      operationId: getOrgTree
+      parameters:
+        - name: type
+          in: query
+          required: true
+          description: 每个页面用自己的组织类型
+          schema: { type: string, enum: [project] }
+      responses:
+        '200':
+          description: 当前用户有权的组织树
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OrgNode' }
+        default: { $ref: '#/components/responses/Error' }
+  /depts/tree:
+    get:
+      tags: [org]
+      operationId: getDeptTree
+      description: 部门树，带负责人；停用的也返回（enabled 为 false），参照里默认不列
+      parameters:
+        - { name: orgId, in: query, description: 按组织取；不传是当前用户有权的全部组织下的部门, schema: { type: string } }
+      responses:
+        '200':
+          description: 部门树
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Dept' }
+        default: { $ref: '#/components/responses/Error' }
+  /employees:
+    get:
+      tags: [org]
+      operationId: listEmployees
+      description: 员工，按编码排；给了 ids 就只按 id 取（停用的也给），用来补名称
+      parameters:
+        - { name: orgId, in: query, schema: { type: string } }
+        - { name: deptId, in: query, description: 含下级部门, schema: { type: string } }
+        - { name: keyword, in: query, description: 编码或姓名包含就算, schema: { type: string } }
+        - { name: includeDisabled, in: query, schema: { type: boolean } }
+        - { name: ids, in: query, description: 逗号连起来的 id, schema: { type: string } }
+        - { name: page, in: query, required: true, schema: { type: integer } }
+        - { name: size, in: query, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: 一页员工
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmployeePage' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: 错误
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiErrorBody' }
+  schemas:
+    LoginBody:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+    LoginResult:
+      type: object
+      required: [token, me]
+      properties:
+        token: { type: string }
+        me: { $ref: '#/components/schemas/Me' }
+    Me:
+      type: object
+      required: [id, name, permissions]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+    HomeTodos:
+      type: object
+      description: 四个中心各有几条待处理
+      required: [approval, business, warning, notice]
+      properties:
+        approval: { type: integer }
+        business: { type: integer }
+        warning: { type: integer }
+        notice: { type: integer }
+    HomeDraft:
+      type: object
+      required: [id, no, party, amount, date]
+      properties:
+        id: { type: string }
+        no: { type: string }
+        party: { type: string, description: 往来单位 }
+        amount: { type: string }
+        date: { type: string }
+    HomeItem:
+      type: object
+      required: [key, label, value]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: string, description: 计数或金额，按字符串给 }
+        unit: { type: string, description: 行、份、张 }
+        path: { type: string, description: 点了去哪个应用；没有就不能点 }
+        drafts:
+          type: array
+          description: 待提交单据的明细
+          items: { $ref: '#/components/schemas/HomeDraft' }
+    HomeCard:
+      type: object
+      required: [key, type, title, span, items]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [metrics, counts, drafts], description: 指标、计数、待提交单据 }
+        title: { type: string }
+        span: { type: integer, minimum: 1, maximum: 3, description: 占三列里的几列 }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/HomeItem' }
+    HomeSummary:
+      type: object
+      required: [todos, cards]
+      properties:
+        todos: { $ref: '#/components/schemas/HomeTodos' }
+        cards:
+          type: array
+          description: 本角色的任务，按角色由后端配
+          items: { $ref: '#/components/schemas/HomeCard' }
+    OrgNode:
+      type: object
+      required: [id, code, name, enabled, children]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        enabled: { type: boolean }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/OrgNode' }
+    Dept:
+      type: object
+      required: [id, code, name, orgId, managerId, managerName, enabled, children]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        orgId: { type: string, description: 所属组织 }
+        managerId: { type: string, description: 负责人的员工 id，没有是空串 }
+        managerName: { type: string, description: 负责人姓名，没有是空串 }
+        enabled: { type: boolean }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Dept' }
+    Employee:
+      type: object
+      required: [id, code, name, orgId, deptId, deptName, post, enabled]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        orgId: { type: string }
+        deptId: { type: string }
+        deptName: { type: string }
+        post: { type: string, description: 岗位，没有是空串 }
+        enabled: { type: boolean }
+    EmployeePage:
+      type: object
+      required: [list, total]
+      properties:
+        list:
+          type: array
+          items: { $ref: '#/components/schemas/Employee' }
+        total: { type: integer }
+    AllowedAction:
+      type: object
+      description: 一行能做的一个动作。当前用户没有权限的动作不返回；有权限、但这一行的状态不让做的，allowed 为 false，reason 写原因
+      required: [action, allowed]
+      properties:
+        action:
+          type: string
+          description: 动作名，和页面规格的 rowActions 对上。常用的：edit、delete、enable、disable、submit、recall、approve
+        allowed: { type: boolean }
+        reason:
+          type: string
+          description: 不允许时的原因，直接展示给用户，例如“已审核的不能修改”
+    RowVersion:
+      type: object
+      required: [id, version]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+    RowResult:
+      type: object
+      required: [id, title, ok]
+      properties:
+        id: { type: string }
+        title: { type: string, description: 这一行怎么称呼，例如“GC01 项目经理” }
+        ok: { type: boolean }
+        message: { type: string, description: 没成功的原因 }
+        references:
+          type: array
+          items: { type: string }
+    StatusBody:
+      type: object
+      required: [enabled, version]
+      properties:
+        enabled: { type: boolean }
+        version: { type: integer }
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        rowId: { type: string, description: 表内编辑时错误在哪一行；新增行是提交时的 tempId }
+        field: { type: string }
+        message: { type: string }
+    ApiErrorBody:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        permission: { type: string, description: 403 时缺少的权限码 }
+        fieldErrors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+        latest:
+          type: object
+          description: 409 时服务端的最新值
+          additionalProperties: true
+        references:
+          type: array
+          description: 删除被拦时的引用明细
+          items: { type: string }

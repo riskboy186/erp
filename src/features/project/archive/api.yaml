@@ -1,0 +1,209 @@
+# 项目档案的模拟契约，和 openapi/base.yaml 合成一份（openapi/contract.ts）。
+# 公共结构（AllowedAction、RowVersion、RowResult、Id、IdempotencyKey、Error）在 base.yaml，这里直接引用。
+# 项目组织的候选用公共的 /orgs/tree（type=project）。
+tags:
+  - name: projectArchive
+paths:
+  /project-archives:
+    get:
+      tags: [projectArchive]
+      operationId: listProjectArchives
+      description: 按项目编码从小到大排；counts 按当前条件、不管 status
+      parameters:
+        - { name: orgId, in: query, required: true, schema: { type: string } }
+        - name: code
+          in: query
+          description: 包含就算
+          schema: { type: string }
+        - name: name
+          in: query
+          description: 包含就算
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          description: 不传是全部
+          schema: { type: string }
+        - { name: page, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: size, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: 一页项目
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectArchivePage' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [projectArchive]
+      operationId: createProjectArchive
+      description: |
+        创建人、最后修改人是当前用户。
+        422 的 fieldErrors：表头字段不带 rowId；项目成员的带 rowId（提交时的行 id，新增行是临时号）。
+        项目编码在同一项目组织内重复落在 code。
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectArchiveValues' }
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectArchive' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-archives/{id}:
+    get:
+      tags: [projectArchive]
+      operationId: getProjectArchive
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: 一个项目，带项目成员
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectArchive' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      tags: [projectArchive]
+      operationId: updateProjectArchive
+      description: |
+        带版本号；别人先改过时 409，latest 是最新的一个项目（ProjectArchive）。项目编码、项目组织保存后不能改，传了也不改。
+        422 同新增。
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectArchiveUpdate' }
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectArchive' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-archives/batch-delete:
+    post:
+      tags: [projectArchive]
+      operationId: deleteProjectArchives
+      description: 逐个删除，互不影响；结果逐个返回。只有筹备中的能删
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectArchiveDelete' }
+      responses:
+        '200':
+          description: 逐个结果
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RowResult' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  schemas:
+    ProjectArchiveRow:
+      type: object
+      description: 列表的一行；项目组织是现在的名称
+      required: [id, orgName, code, name, type, status, startDate, version, updatedBy, updatedAt, allowedActions]
+      properties:
+        id: { type: string }
+        orgName: { type: string }
+        code: { type: string }
+        name: { type: string }
+        type: { type: string, description: 取值同 ProjectArchiveValues.type }
+        status: { type: string, description: 取值同 ProjectArchiveValues.status }
+        manager: { type: string, nullable: true }
+        startDate: { type: string }
+        endDate: { type: string, nullable: true }
+        budget: { type: string, nullable: true, description: 预算金额，两位小数 }
+        version: { type: integer }
+        updatedBy: { type: string }
+        updatedAt: { type: string, description: 'YYYY-MM-DD HH:mm:ss' }
+        allowedActions:
+          type: array
+          description: 没有维护权限时都给，都不能做；不是筹备中的不能删
+          items: { $ref: '#/components/schemas/AllowedAction' }
+    ProjectArchiveCounts:
+      type: object
+      required: [prep, doing, done]
+      properties:
+        prep: { type: integer }
+        doing: { type: integer }
+        done: { type: integer }
+    ProjectArchivePage:
+      type: object
+      required: [list, total, counts]
+      properties:
+        list:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectArchiveRow' }
+        total: { type: integer }
+        counts: { $ref: '#/components/schemas/ProjectArchiveCounts' }
+    ProjectMember:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: { type: string, description: 现有行是行 id；新增行是临时号，报错时指到行 }
+        name: { type: string, description: 姓名，最长 20 }
+        role: { type: string, description: 项目角色：PM 项目经理、TECH 技术负责人、MEMBER 成员；项目经理只能有一个 }
+        phone: { type: string, nullable: true }
+        remark: { type: string, nullable: true }
+    ProjectArchiveValues:
+      type: object
+      required: [orgId, code, name, type, status, startDate, members]
+      properties:
+        orgId: { type: string, description: 项目组织；停用的不能选 }
+        code: { type: string, description: 同一项目组织内不重复，最长 20 }
+        name: { type: string, description: 最长 60 }
+        type: { type: string, description: 项目类型：INVEST 投资类、BUILD 工程类、IT 信息化类 }
+        status: { type: string, description: 项目状态：prep 筹备中、doing 实施中、done 已完工 }
+        manager: { type: string, nullable: true, description: 项目经理 }
+        startDate: { type: string, description: 计划开始日期 YYYY-MM-DD }
+        endDate: { type: string, nullable: true, description: 计划完成日期，不早于开始日期 }
+        budget: { type: string, nullable: true, description: 预算金额，两位小数，不能是负数 }
+        remark: { type: string, nullable: true }
+        members:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectMember' }
+    ProjectArchiveUpdate:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectArchiveValues' }
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer }
+    ProjectArchive:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectArchiveValues' }
+        - type: object
+          required: [id, orgName, version, createdBy, createdAt, updatedBy, updatedAt, allowedActions]
+          properties:
+            id: { type: string }
+            orgName: { type: string }
+            version: { type: integer }
+            createdBy: { type: string }
+            createdAt: { type: string, description: 'YYYY-MM-DD HH:mm:ss' }
+            updatedBy: { type: string }
+            updatedAt: { type: string, description: 'YYYY-MM-DD HH:mm:ss' }
+            allowedActions:
+              type: array
+              items: { $ref: '#/components/schemas/AllowedAction' }
+    ProjectArchiveDelete:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RowVersion' }

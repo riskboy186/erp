@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-trials
+dist-mock
+*.local
+.DS_Store
+.vite
+.claude/settings.local.json
+test-results
+playwright-report
+
+# 开发过程的记录（进度、交接、盲测、走查）不进这个仓库
+任务记录/
+独立报告/
+前端基座方案-融合版.md

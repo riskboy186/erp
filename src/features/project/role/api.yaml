@@ -1,0 +1,194 @@
+# 项目岗位的模拟契约，和 openapi/base.yaml 合成一份（openapi/contract.ts）。
+# 公共结构（AllowedAction、RowVersion、RowResult、StatusBody、Id、IdempotencyKey、Error）在 base.yaml，这里直接引用。
+tags:
+  - name: projectRole
+paths:
+  /project-categories/tree:
+    get:
+      tags: [projectRole]
+      operationId: getProjectCategoryTree
+      parameters:
+        - { name: orgId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 项目基本分类树
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProjectCategory' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-roles:
+    get:
+      tags: [projectRole]
+      operationId: listProjectRoles
+      parameters:
+        - { name: orgId, in: query, required: true, schema: { type: string } }
+        - { name: categoryId, in: query, required: true, schema: { type: string } }
+        - name: includeDisabled
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: 这个分类自己定义的岗位，不分页
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectRoleList' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-roles/batch-save:
+    post:
+      tags: [projectRole]
+      operationId: saveProjectRoles
+      description: |
+        整表一次保存，全部成功或全部不成功。
+        422 的 fieldErrors 带 rowId：现有行是 id，新增行是 tempId。
+        409 的 latest 是 { rows: ProjectRole[], removed: string[] }：被别人改过的行和被别人删掉的行。
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectRoleSave' }
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectRoleList' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-roles/batch-delete:
+    post:
+      tags: [projectRole]
+      operationId: deleteProjectRoles
+      description: 逐行删除，互不影响；结果逐行返回
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectRoleDelete' }
+      responses:
+        '200':
+          description: 逐行结果
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RowResult' }
+        default: { $ref: '#/components/responses/Error' }
+  /project-roles/{id}/status:
+    put:
+      tags: [projectRole]
+      operationId: setProjectRoleStatus
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusBody' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectRole' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  schemas:
+    ProjectCategory:
+      type: object
+      required: [id, code, name, canMaintain, children]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        canMaintain: { type: boolean, description: 能不能在这个节点下维护岗位；父分类也可以，不看有没有子节点 }
+        reason:
+          type: string
+          description: 不能维护时的原因，直接展示给用户
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectCategory' }
+    ProjectRole:
+      type: object
+      required: [id, orgId, categoryId, code, name, isManager, enabled, refCount, version, updatedAt, updatedBy, allowedActions]
+      properties:
+        id: { type: string }
+        orgId: { type: string }
+        categoryId: { type: string }
+        code: { type: string }
+        name: { type: string }
+        isManager: { type: boolean, description: 是否项目经理。唯一的范围是哪一层业务还没答复，由后端校验，前端不写 }
+        enabled: { type: boolean }
+        remark: { type: string, nullable: true }
+        refCount: { type: integer, description: 被项目引用的次数 }
+        version: { type: integer }
+        updatedAt: { type: string, description: 'YYYY-MM-DD HH:mm:ss' }
+        updatedBy: { type: string }
+        allowedActions:
+          type: array
+          items: { $ref: '#/components/schemas/AllowedAction' }
+    InheritedRoles:
+      type: object
+      description: 这个分类没定义岗位时，实际取的是哪个上级分类的
+      required: [categoryId, categoryName, count]
+      properties:
+        categoryId: { type: string }
+        categoryName: { type: string }
+        count: { type: integer }
+    ProjectRoleList:
+      type: object
+      required: [list, canMaintain]
+      properties:
+        list:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectRole' }
+        canMaintain: { type: boolean, description: 当前用户能不能在这个组织维护岗位；和分类的 canMaintain 都能才能维护 }
+        reason: { type: string, description: 不能维护时的原因 }
+        inheritedFrom: { $ref: '#/components/schemas/InheritedRoles' }
+    ProjectRoleValues:
+      type: object
+      required: [code, name, isManager, enabled]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        isManager: { type: boolean }
+        enabled: { type: boolean }
+        remark: { type: string, nullable: true }
+    ProjectRoleCreateRow:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectRoleValues' }
+        - type: object
+          required: [tempId]
+          properties:
+            tempId: { type: string, description: 只在这次保存里有效，报错时指到行 }
+    ProjectRoleUpdateRow:
+      allOf:
+        - { $ref: '#/components/schemas/ProjectRoleValues' }
+        - { $ref: '#/components/schemas/RowVersion' }
+    ProjectRoleSave:
+      type: object
+      required: [orgId, categoryId, created, updated, removed]
+      properties:
+        orgId: { type: string }
+        categoryId: { type: string }
+        created:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectRoleCreateRow' }
+        updated:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectRoleUpdateRow' }
+        removed:
+          type: array
+          items: { $ref: '#/components/schemas/RowVersion' }
+    ProjectRoleDelete:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RowVersion' }

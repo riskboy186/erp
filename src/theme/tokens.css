@@ -1,0 +1,205 @@
+/* 布局、表格、状态色、vxe 变量。theme.css 只管 Element Plus 变量，这里补它没有的部分。数值按 examples/ref-prototype/。 */
+:root {
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-6: 24px;
+  --app-space-8: 32px;
+
+  --app-font-sm: 12px;
+  --app-font-base: 12px;
+  --app-font-nav: 13px;
+  --app-font-section: 14px;
+  --app-font-page: 18px;
+  --app-font-figure: 24px;
+  --app-font-bold: 700;
+
+  --app-radius-control: 3px;
+  --app-radius-float: 4px;
+  --app-radius-card: 8px;
+
+  --app-min-width: 1366px;
+  --app-header-height: 40px;
+  --app-tabs-height: 28px;
+  --app-title-height: 42px;
+  --app-query-height: 38px;
+  --app-status-tabs-height: 35px;
+  --app-toolbar-height: 36px;
+  --app-foot-height: 42px;
+  --app-control-height: 26px;
+  --app-gutter: 8px;
+
+  /* 面 */
+  --app-bg-container: #FFFFFF;
+  --app-bg-strip: #F5F4F9;
+  --app-bg-query: #F9F8FE;
+  --app-bg-nav: #F2F1F7;
+  --app-bg-tree: #F5F3F6;
+  --app-bg-total: #FFFADD;
+  --app-bg-readonly: #F9F7FC;
+  --app-bg-readonly-on: #E1E1EB;
+  --app-bg-panel-head: #EFEEF4;
+  --app-bg-hover: #ECEAF0;
+  --app-mask: rgba(0, 0, 0, .2);
+
+  /* 线 */
+  --app-divider: #EAE7EE;
+  --app-panel-border: #D9D8E0;
+  --app-row-line: #EEECF1;
+  --app-col-line: #DEDDE6;
+  --app-strip-line: #DCDBE1;
+
+  /* 强调：主色红只用在主按钮、查询、勾选、必填、活动页签；其余用蓝 */
+  --app-search-bg: #EE1D30;
+  --app-required: #D8202F;
+  --app-check: #D93A45;
+  --app-tab-active-fg: #E01128;
+  --app-tab-active-bg: #F4E8ED;
+  --app-tab-active-line: #E6CBD3;
+  --app-accent: #2F62D9;
+  --app-accent-bg: #EEF2FD;
+  --app-accent-deep: #2A3A78;
+  --app-link: #1F4FC4;
+  --app-focus: #4A86CF;
+  --app-switch-on: #6E95EC;
+  --app-switch-off: #A8A7B0;
+  --app-segment-on: #D7DDF5;
+  --app-tree-on: #E1E7F6;
+  --app-pager-on: #A9AEBA;
+  --app-pager-off: #C2C0C8;
+  --app-caret-bg: #E9EEF8;
+  --app-caret-fg: #4C5B7E;
+  --app-detail-name: #4C5B8E;
+  --app-title-fg: #1C1C26;
+  --app-date-fg: #45454C;
+  --app-text-2: #55555C;
+  --app-crumb-sep: #C7C5CC;
+  --app-desk-on: #F0EEF2;
+  --app-center-blue: #4580F4;
+  --app-center-teal: #10A7A2;
+  --app-center-orange: #EE7742;
+  --app-center-violet: #8068E4;
+  --app-desk-orange: #F3A04A;
+  --app-desk-blue: #4B8BF0;
+  --app-folder: #FCC84F;
+  --app-folder-back: #E5AE34;
+  --app-warn-icon: #F6B41C;
+
+  /* 表格 */
+  --app-row-height: 24px;
+  --app-table-header-bg: #F7F6FE;
+  --app-row-hover-bg: #F3F5FC;
+  --app-row-on-bg: #E9EEFB;
+
+  /* 应用图标、首页计数 */
+  --app-tone-blue: #3F7BE8;
+  --app-tone-blue-bg: #E8EDFF;
+  --app-tone-teal: #16B8AE;
+  --app-tone-teal-bg: #DEF3F5;
+  --app-tone-orange: #F29A2E;
+  --app-tone-orange-bg: #FDE8E2;
+  --app-tone-red: #EC5A5A;
+  --app-tone-red-bg: #FCE0E0;
+  --app-tone-green: #36B368;
+  --app-tone-violet: #7E63D9;
+  --app-tone-violet-bg: #F3EBFE;
+  --app-tone-slate: #55748F;
+  --app-home-bg: linear-gradient(160deg, #EEF1FA 0%, #EDEDF9 45%, #DDE4F5 100%);
+  /* 首页卡片的淡渐变：消息处理中心、指标小卡、计数卡（蓝、粉两种轮着用）、待提交单据上部的色带 */
+  --app-home-todo-bg: radial-gradient(circle at 100% 100%, #FDEBEC 0, #FFFFFF 180px);
+  --app-home-metric-bg: linear-gradient(#F6F4FA, #FFFFFF);
+  --app-home-counts-bg: linear-gradient(120deg, #F7F8FF 0%, #FFFFFF 40%, #EDF1FF 100%);
+  --app-home-counts-alt-bg: linear-gradient(120deg, #FFF9FA 0%, #FFFFFF 55%, #FBF1F3 100%);
+  --app-home-drafts-bg: linear-gradient(#FAF8FD 0, #FAF8FD 152px, #FFFFFF 152px);
+  --app-avatar-bg: #E7ECFA;
+  --app-avatar-fg: #5E7BC4;
+
+  --app-status-watch-fg: #854A00;
+  --app-status-watch-bg: #FFF4D6;
+  --app-status-fail-fg: #B42318;
+  --app-status-fail-bg: #FDECEA;
+}
+
+/* vxe-table 跟随同一套 token */
+:root {
+  --vxe-ui-font-family: var(--el-font-family);
+  --vxe-ui-font-color: var(--el-text-color-primary);
+  --vxe-ui-font-primary-color: var(--app-check);
+  --vxe-ui-font-size-default: var(--app-font-base);
+  --vxe-ui-table-header-background-color: var(--app-table-header-bg);
+  --vxe-ui-table-header-font-color: #2A2A30;
+  --vxe-ui-table-border-color: var(--app-row-line);
+  --vxe-ui-table-row-hover-background-color: var(--app-row-hover-bg);
+  --vxe-ui-table-row-current-background-color: var(--app-row-on-bg);
+  --vxe-ui-table-row-hover-current-background-color: var(--app-row-on-bg);
+  --vxe-ui-table-row-checkbox-checked-background-color: var(--app-row-on-bg);
+  --vxe-ui-table-row-hover-checkbox-checked-background-color: var(--app-row-on-bg);
+  --vxe-ui-table-row-line-height: 20px;
+  --vxe-ui-table-row-height-default: var(--app-row-height);
+  --vxe-ui-table-cell-negative-color: var(--el-color-danger);
+  --vxe-ui-table-cell-placeholder-color: var(--el-text-color-secondary);
+  --vxe-ui-base-popup-border-color: var(--app-divider);
+  --vxe-ui-layout-background-color: var(--app-bg-container);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  min-width: var(--app-min-width);
+  background: var(--el-bg-color-page);
+  color: var(--el-text-color-primary);
+  font: var(--app-font-base)/18px var(--el-font-family);
+}
+#app {
+  height: 100%;
+}
+button {
+  font-family: inherit;
+}
+.app-num {
+  font-variant-numeric: tabular-nums;
+}
+.app-negative {
+  color: var(--el-color-danger);
+}
+.app-link {
+  color: var(--app-link);
+  cursor: pointer;
+}
+
+/* 页面骨架：标题行、查询行贴边，主体是直角面板 */
+.app-page {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+/* 标题行里的组织 */
+.app-page-header > .el-input {
+  width: 190px;
+  margin-right: var(--app-space-6);
+}
+.app-page-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  margin: 4px var(--app-gutter) 0;
+  border: 1px solid var(--app-panel-border);
+  border-bottom: none;
+  background: var(--app-bg-container);
+}
+.app-page-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.app-page-fill {
+  flex: 1;
+  min-height: 0;
+}
